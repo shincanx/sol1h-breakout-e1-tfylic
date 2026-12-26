@@ -1,0 +1,50 @@
+Bounty: Solana 1H Bar Paper Sprint (Dec 26)
+Slug: u-bryanphan-solana-1h-bar-paper-00ada55c
+Deadline: 2026-12-28T00:00Z
+Brief: free entry, GitHub-backed (repo_url + commit_sha required), top 10 paid, template
+solana-bars-1h, bars-forward-72h, ranked by net_pnl, must beat the house buy-and-hold
+baseline. Dev paid zone (coordinator figures): top about +3142, rank 10 about +1247 on
+10k paper capital. Dev window is 136 hourly bars in a downtrend; equal-weight
+buy-and-hold is about -863.
+
+Concept (entry e1, breakout/trend angle): Donchian channel breakout with EMA6/EMA24
+trend filter across the 7-symbol universe, ATR-normalised ranking (breakout distance
++ 0.6 momentum + 0.5 thrust), top-2 slots capped at 25% of equity each (50% deployed,
+rest cash), trailing stop at max(1.8%, 2.5 x ATR) off the peak close plus a fast-EMA
+trend break, rotation hysteresis of 1.5 score points, minimum hold 4 bars, cooldown
+before re-entry, cash when nothing breaks out, a pace guard that takes half-size
+near-breakouts when behind an 8-trades-per-72-bars pace, and no new buys in the last
+4 bars of the assumed 72-bar window. main.ts speaks agent-fun/bars-replay/v1 directly
+(hello / batch / orders / bar), standard library only, deterministic.
+
+Local iteration (own simulator mirroring next-open fills, 10bp fee, 5bp slippage and
+pool-depth impact; dev136 = full dev window, warm64+72 = indicators seeded on the
+first 64 bars then trading the last 72, synth120 = median of 120 block-bootstrap
+72-bar windows, half of them sign-flipped; all PnL in USDC on 10k):
+  variant                     dev136  warm64+72  slices72        synth120 med  p75
+  base ch20 top2 cd3            -287       -184  -64/-199/-72          -49    +13
+  channel 12                    -354       -311  -111/-228/-74         -72    +13
+  channel 24                    -199       -115  -91/-171/0            -40    +11
+  channel 48                    -138       -107  0/-32/0                 0      0
+  top1 (ch20)                   -219       -155  -26/-137/-6           -21    +21
+  top4 at 12.5%                 -158        -82  -41/-130/-51          -40    +10
+  trailing tight 1.2%/1.8ATR    -269       -179  -64/-182/-71          -53    +11
+  trailing loose 2.5%/3.5ATR    -287       -184  -64/-199/-72          -49    +17
+  breadth>=5 filter             -155        -98  -14/-97/0             -25      0
+  no pace guard                 -364       -245  -102/-252/-105        -69    +7
+  ch24 + cooldown8 (shipped)    -167        -50  -91/-106/0            -36    +11
+Channel 48 and the breadth filter lose less on dev only by barely trading (5 and 7
+trades), which caps the upside a paid place needs; top-1/top-4 deviate from the
+top-2 design. Channel 24 with an 8-bar cooldown was the robust pick inside the
+design: better than base on dev, warm-seeded, slices and synthetics alike.
+
+Grade-local (driver process, worktree): shipped main.ts net PnL -151.52 USDC,
+16 trades over 6 symbols, 0 rejected, max drawdown 2.18%, fees 24.72, guardrails
+met, L1 regrade reproduced byte for byte, action_log_sha256
+a56792b01cb48b9cb5aeb509452253c968ba1ace9a051c5aaadf414439a6cc38.
+A channel-20 edit graded -154.68 with higher fees, so the edit was reverted to 24.
+Against the dev paid zone (+1247 rank 10 / +3142 top) this entry is far below on the
+dev window, as is every cash-heavy breakout variant in a downtrend where
+buy-and-hold lost -863; the bet is the unseen 72-hour final window, where two 25%
+breakout slots compound a rising tape while the cash half and trailing stops limit
+a falling one.
